@@ -36,7 +36,7 @@ Open http://localhost:3000.
 For a full TensorPass site-key setup, sign in to TensorPass and create a key for your domain:
 
 ```bash
-npx @tensorpass/aiconnect site-key obsidiansecurityltd.com
+npx @tensorpass/aiconnect site-key your-public-domain.example
 ```
 
 Use the public domain for the site when creating the key. The resulting key also works on
