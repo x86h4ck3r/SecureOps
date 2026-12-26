@@ -69,27 +69,23 @@ The assistant should retrieve relevant material through MCP tools before answeri
 
 ## Architecture
 
-```text
-Browser
-  |
-  | AI Connect React UI
-  v
-AI Wallet / visitor's chosen AI provider
-  |
-  | tool request from the model
-  v
-MCP endpoint: POST /api/mcp
-  |
-  +-- same-origin check for browser requests
-  +-- per-address in-memory request limit (configured trusted proxy header)
-  +-- request body cap (16 KiB)
-  +-- explicit read-only tool registry
-  +-- bounded Zod input schemas
-  +-- Zod output validation and TensorPass result check before returning tool results
-  |
-  v
-Illustrative security knowledge base
+```mermaid
+flowchart TD
+    A["Visitor's browser"] --> B["Next.js assistant UI<br/>TensorPass AI Connect React"]
+    B <--> C["AI Wallet / visitor's chosen AI provider"]
+    C -->|"Model requests a tool"| D["MCP endpoint<br/>POST /api/mcp"]
+    D --> E["Request protections<br/>Origin check · 16 KiB body cap<br/>In-memory per-address rate limit"]
+    E --> F["Read-only MCP tool registry<br/>Zod input validation"]
+    F --> G["Illustrative security knowledge base<br/>4 domains · 5 controls · 3 playbooks"]
+    G --> H["Zod output validation<br/>TensorPass result check"]
+    H -->|"Validated tool result"| C
+    C -->|"Grounded response"| B
 ```
+
+The diagram shows the request and response path. The assistant uses the visitor's connected AI
+provider; the application serves the MCP tools and illustrative knowledge base. The request
+protections and validation are enforced by the server route, while assistant instructions guide
+model behaviour but are not a server-enforced security boundary.
 
 ### MCP tools
 
