@@ -14,8 +14,14 @@ import { CONTROLS, DOMAINS, PLAYBOOKS, searchControls } from '../../../lib/knowl
 
 const MAX_BODY_BYTES = 16_384;
 const ALLOWED_BROWSER_ORIGIN = 'https://www.obsidiansecurityltd.com';
-const ALLOWED_CORS_HEADERS = 'Content-Type, Accept, MCP-Protocol-Version';
-const ALLOWED_CORS_HEADER_NAMES = new Set(['content-type', 'accept', 'mcp-protocol-version']);
+const ALLOWED_CORS_HEADERS = 'Content-Type, Accept, MCP-Protocol-Version, MCP-Method, MCP-Name';
+const ALLOWED_CORS_HEADER_NAMES = new Set([
+  'content-type',
+  'accept',
+  'mcp-protocol-version',
+  'mcp-method',
+  'mcp-name',
+]);
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const WINDOW_MS = 60_000;
 const REQUEST_LIMIT = 40;
