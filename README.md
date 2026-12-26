@@ -2,6 +2,12 @@
 
 A portfolio demonstration of **TensorPass AI Connect + MCP** for a security operations use case.
 
+## Live demo
+
+**Try SecureOps:** https://secure-ops-assistant.vercel.app
+
+The hosted demo uses illustrative security knowledge and read-only MCP tools. It is intended for evaluation and demonstration, not operational security incident handling.
+
 The site gives visitors an AI assistant for approved, illustrative security-control and incident-response reference material. The visitor connects their own AI account through AI Wallet; the website exposes a small set of read-only MCP tools.
 
 > This is a demonstration, not an operational SOC platform. The knowledge base is fictional/illustrative. Do not add real incident data, credentials, customer information or internal company policies.
