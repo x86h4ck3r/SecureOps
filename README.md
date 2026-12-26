@@ -12,6 +12,20 @@ The site gives visitors an AI assistant for approved, illustrative security-cont
 
 > This is a demonstration, not an operational SOC platform. The knowledge base is fictional/illustrative. Do not add real incident data, credentials, customer information or internal company policies.
 
+## Screenshots
+
+### Desktop assistant
+
+![Desktop SecureOps assistant interface with the chat panel open](docs/screenshots/Full-Assistant-Desktop-View.png)
+
+### Mobile assistant
+
+![Mobile SecureOps assistant interface showing suggested questions and the chat input](docs/screenshots/SecureOps-Assistant-MobileView.jpeg)
+
+### MCP tool activity and response
+
+![Mobile MCP tool activity showing an approved control search and its assistant response](docs/screenshots/SecureOps-Assistant-MCP-MobileView.jpeg)
+
 ## Why this project
 
 This project demonstrates a Solutions Engineer workflow:
