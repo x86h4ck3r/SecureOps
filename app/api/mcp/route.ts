@@ -13,6 +13,9 @@ import {
 import { CONTROLS, DOMAINS, PLAYBOOKS, searchControls } from '../../../lib/knowledge';
 
 const MAX_BODY_BYTES = 16_384;
+const ALLOWED_BROWSER_ORIGIN = 'https://www.obsidiansecurityltd.com';
+const ALLOWED_CORS_HEADERS = 'Content-Type, Accept, MCP-Protocol-Version';
+const ALLOWED_CORS_HEADER_NAMES = new Set(['content-type', 'accept', 'mcp-protocol-version']);
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const WINDOW_MS = 60_000;
 const REQUEST_LIMIT = 40;
@@ -65,6 +68,19 @@ function checkedResult<T>(value: unknown, outputSchema: z.ZodType<T>) {
     : textResult('This result is not available in the demonstration knowledge base.', true);
 }
 
+function withAllowedOrigin(response: Response, origin: string | null) {
+  if (origin !== ALLOWED_BROWSER_ORIGIN) return response;
+
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', ALLOWED_BROWSER_ORIGIN);
+  headers.append('Vary', 'Origin');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function createServer() {
   const server = new McpServer({ name: 'secureops-knowledge', version: '1.0.0' });
 
@@ -107,17 +123,18 @@ export async function POST(request: Request) {
   const origin = request.headers.get('origin');
   const requestOrigin = new URL(request.url).origin;
 
-  // Browser requests must be same-origin. Requests from non-browser MCP clients may omit Origin.
-  if (origin && origin !== requestOrigin) {
+  // Browser requests must be same-origin or from the one explicitly authorised Obsidian website.
+  // Requests from non-browser MCP clients may omit Origin.
+  if (origin && origin !== requestOrigin && origin !== ALLOWED_BROWSER_ORIGIN) {
     return Response.json({ error: 'Cross-origin requests are not allowed.' }, { status: 403 });
   }
 
   const limit = rateLimit(visitorAddress(request.headers));
   if (!limit.allowed) {
-    return Response.json(
+    return withAllowedOrigin(Response.json(
       { error: 'Too many requests. Try again shortly.' },
       { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
-    );
+    ), origin);
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({
@@ -125,12 +142,46 @@ export async function POST(request: Request) {
     maxRequestBodySize: MAX_BODY_BYTES,
   });
   await createServer().connect(transport);
-  return transport.handleRequest(request);
+  return withAllowedOrigin(await transport.handleRequest(request), origin);
 }
 
-function methodNotAllowed() {
-  return Response.json({ error: 'Method not allowed' }, { status: 405, headers: { Allow: 'POST' } });
+export async function OPTIONS(request: Request) {
+  const origin = request.headers.get('origin');
+  const method = request.headers.get('access-control-request-method')?.toUpperCase();
+  const requestedHeaders = (request.headers.get('access-control-request-headers') ?? '')
+    .split(',')
+    .map((header) => header.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (
+    origin !== ALLOWED_BROWSER_ORIGIN ||
+    method !== 'POST' ||
+    requestedHeaders.some((header) => !ALLOWED_CORS_HEADER_NAMES.has(header))
+  ) {
+    return new Response(null, { status: 403 });
+  }
+
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': ALLOWED_BROWSER_ORIGIN,
+      'Access-Control-Allow-Methods': 'POST',
+      'Access-Control-Allow-Headers': ALLOWED_CORS_HEADERS,
+      'Access-Control-Max-Age': '600',
+      Vary: 'Origin',
+    },
+  });
 }
 
-export const GET = methodNotAllowed;
-export const DELETE = methodNotAllowed;
+function methodNotAllowed(request: Request) {
+  const response = Response.json({ error: 'Method not allowed' }, { status: 405, headers: { Allow: 'POST' } });
+  return withAllowedOrigin(response, request.headers.get('origin'));
+}
+
+export function GET(request: Request) {
+  return methodNotAllowed(request);
+}
+
+export function DELETE(request: Request) {
+  return methodNotAllowed(request);
+}
